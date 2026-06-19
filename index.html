@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>قياس إطار النظارة الطبية</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{
+  --ink:#0f172a;--paper:#f1f5f9;--surface:#fff;
+  --grid:#e2e8f0;--border:#cbd5e1;
+  --blue:#2563eb;--blue-l:#eff6ff;--blue-d:#1d4ed8;
+  --green:#059669;--green-l:#ecfdf5;
+  --amber:#d97706;--red:#dc2626;
+  --muted:#64748b;--r:8px;--r-sm:5px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--paper);color:var(--ink);display:flex;flex-direction:column}
+
+/* HEADER */
+header{background:var(--ink);color:#fff;height:48px;padding:0 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;border-bottom:3px solid var(--blue);z-index:100}
+.logo{width:30px;height:30px;background:var(--blue);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+header h1{font-size:.9rem;font-weight:700}
+header .sub{font-size:.65rem;color:#94a3b8;margin-right:auto}
+.header-upload-btn{display:flex;align-items:center;gap:6px;background:var(--blue);color:#fff;border-radius:var(--r-sm);padding:5px 12px;font-size:0.72rem;font-weight:600;cursor:pointer;transition:0.15s;border:1px solid rgba(255,255,255,0.1);margin-left:5px}
+.header-upload-btn:hover{background:var(--blue-d)}
+
+/* WORKSPACE */
+.workspace{display:flex;flex:1;min-height:0;overflow:hidden;position:relative}
+
+/* CANVAS AREA */
+.cw{flex:1;min-width:0;background:#0c1322;position:relative;overflow:hidden}
+#cv{display:none;touch-action:none;position:relative;z-index:1}
+
+/* Fixed overlay canvas — for guides that never rotate */
+#ov{position:absolute;top:0;left:0;pointer-events:none;z-index:2;display:none}
+
+.empty-msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;color:#475569;font-size:.82rem;text-align:center;pointer-events:auto;cursor:pointer;z-index:10}
+
+/* BOTTOM BAR */
+.cv-bar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(5,10,24,.85);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.07);border-radius:28px;padding:5px 9px;display:none;align-items:center;gap:3px;z-index:10}
+.cb{width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.07);color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.72rem;transition:.15s;flex-shrink:0}
+.cb:hover{background:rgba(255,255,255,.17)}
+.cb.on{background:rgba(37,99,235,.35);color:#93c5fd}
+.cb-sep{width:1px;height:18px;background:rgba(255,255,255,.1);margin:0 2px}
+.cb-lbl{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:#94a3b8;min-width:32px;text-align:center}
+
+/* ROT POPUP */
+.rot-popup{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);background:rgba(5,10,24,.92);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 16px;display:none;flex-direction:column;align-items:center;gap:8px;min-width:240px;z-index:20}
+.rot-popup.open{display:flex}
+.rot-popup label{color:#cbd5e1;font-size:.68rem;font-weight:600}
+.rot-row{display:flex;align-items:center;gap:8px;width:100%}
+.rot-row input[type=range]{flex:1;accent-color:var(--blue);cursor:pointer}
+.rot-num{width:58px;border:1.5px solid rgba(255,255,255,.1);border-radius:5px;padding:4px 6px;background:rgba(255,255,255,.05);color:#e2e8f0;font-size:.72rem;outline:none;font-family:'JetBrains Mono',monospace;text-align:center}
+.rot-num:focus{border-color:var(--blue)}
+.rot-val{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:#60a5fa;font-weight:600;min-width:38px;text-align:center}
+.rot-presets{display:flex;gap:5px}
+.rp{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#cbd5e1;font-size:.62rem;padding:3px 9px;border-radius:8px;cursor:pointer;font-family:inherit;transition:.15s}
+.rp:hover{background:rgba(255,255,255,.18)}
+
+/* STATUS / COORDS */
+.spill{position:absolute;top:9px;left:50%;transform:translateX(-50%);background:rgba(5,10,24,.78);backdrop-filter:blur(6px);color:#f1f5f9;font-size:.68rem;padding:4px 13px;border-radius:18px;pointer-events:none;white-space:nowrap;display:none;z-index:5}
+.cpill{position:absolute;top:9px;right:9px;background:rgba(5,10,24,.6);color:#64748b;font-size:.6rem;font-family:'JetBrains Mono',monospace;padding:3px 8px;border-radius:10px;pointer-events:none;display:none;z-index:5}
+
+/* FACE BADGE */
+.face-badge{position:absolute;top:9px;left:9px;background:rgba(5,150,105,.82);backdrop-filter:blur(6px);color:#fff;font-size:.65rem;font-weight:600;padding:4px 10px;border-radius:10px;pointer-events:none;display:none;z-index:5}
+
+/* ══ SIDEBAR ══ */
+.sidebar{width:276px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--grid);display:flex;flex-direction:column;overflow:hidden;transition:transform .3s,opacity .3s;z-index:50}
+.sb-body{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:13px;scrollbar-width:thin;scrollbar-color:var(--grid) transparent}
+
+.sec-hd{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);padding-bottom:5px;border-bottom:1px solid var(--grid);margin-bottom:5px}
+
+.upload-zone{border:2px dashed var(--border);border-radius:var(--r);padding:18px 10px;text-align:center;cursor:pointer;position:relative;overflow:hidden;transition:.2s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-l)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone p{font-size:.72rem;color:var(--muted);margin-top:5px;line-height:1.5}
+.upload-zone strong{color:var(--blue)}
+.img-meta{font-size:.62rem;color:var(--muted);margin-top:3px;display:none}
+
+.row{display:flex;gap:6px}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:.68rem;font-weight:600}
+input[type=number],input[type=text],select{border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-family:inherit;font-size:.75rem;background:var(--paper);color:var(--ink);outline:none;width:100%;transition:border-color .15s}
+input:focus,select:focus{border-color:var(--blue)}
+select{cursor:pointer}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:8px;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:.75rem;font-weight:600;cursor:pointer;transition:.15s}
+.btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{background:var(--blue-d)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#047857}
+.btn-ghost{background:var(--grid);color:var(--ink)}.btn-ghost:hover{background:var(--border)}
+.btn-amber{background:var(--amber);color:#fff}
+.btn:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.tool-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 3px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--paper);cursor:pointer;font-family:inherit;font-size:.6rem;font-weight:600;color:var(--muted);transition:.15s;text-align:center;line-height:1.2}
+.tool-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-l)}
+.tool-btn.active{border-color:var(--blue);background:var(--blue);color:#fff}
+
+.scale-badge{background:var(--blue-l);border:1px solid #bfdbfe;border-radius:var(--r);padding:8px 11px;display:none}
+.scale-badge .sv{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700;color:var(--blue)}
+.scale-badge .sl{font-size:.62rem;color:#3b82f6;margin-top:1px}
+
+.mlist{display:flex;flex-direction:column;gap:4px}
+.m-row{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:var(--r-sm);border:1.5px solid transparent;cursor:pointer;transition:.12s}
+.m-row:hover{background:var(--paper);border-color:var(--grid)}
+.m-row.sel{background:var(--blue-l);border-color:var(--blue)}
+.m-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.m-nm{flex:1;font-size:.7rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-vl{font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;color:var(--blue);flex-shrink:0}
+.m-act{background:none;border:none;cursor:pointer;color:var(--muted);font-size:.75rem;padding:0 1px;line-height:1;flex-shrink:0}
+.m-act:hover{color:var(--red)}
+
+.hint{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--r-sm);padding:7px 9px;font-size:.68rem;color:#78350f;line-height:1.6}
+.hint b{color:var(--amber)}
+.hint-blue{background:var(--blue-l);border-color:#bfdbfe;color:#1e3a8a}.hint-blue b{color:var(--blue)}
+
+.rbox{background:var(--paper);border:1px solid var(--grid);border-radius:var(--r);padding:9px;display:none}
+.rbox h3{font-size:.72rem;font-weight:700;margin-bottom:7px}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ri{background:var(--surface);border-radius:var(--r-sm);padding:6px 8px;border:1px solid var(--grid)}
+.ri .rl{font-size:.58rem;color:var(--muted)}
+.ri .rv{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:700;color:var(--green);margin-top:1px}
+
+/* ══ MOBILE ══ */
+.mob-fab{display:none;position:absolute;bottom:60px;right:12px;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;border:none;cursor:pointer;font-size:1.1rem;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(37,99,235,.5);z-index:30;transition:.2s}
+.mob-fab:hover{background:var(--blue-d);transform:scale(1.05)}
+.mob-fab.close-btn{background:var(--red)}
+
+/* Bottom sheet */
+.mob-sheet{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-radius:18px 18px 0 0;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 -6px 32px rgba(0,0,0,.25);z-index:40;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.mob-sheet.open{transform:translateY(0)}
+.sheet-handle{width:38px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 0;flex-shrink:0}
+.sheet-tabs{display:flex;gap:0;border-bottom:1px solid var(--grid);flex-shrink:0}
+.stab{flex:1;padding:8px 4px;font-size:.68rem;font-weight:600;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:.15s;font-family:inherit}
+.stab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.sheet-body{overflow-y:auto;padding:12px;flex:1;display:flex;flex-direction:column;gap:11px}
+
+@media(max-width:640px){
+  .sidebar{display:none}
+  .mob-fab{display:flex}
+  .cv-bar{bottom:60px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="none">
+      <rect x=".75" y=".75" width="6.5" height="10.5" rx="2.5" stroke="#fff" stroke-width="1.4" fill="none"/>
+      <rect x="10.75" y=".75" width="6.5" height="10.5" rx="2.5" stroke="#fff" stroke-width="1.4" fill="none"/>
+      <line x1="7.25" y1="6" x2="10.75" y2="6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1>قياس إطار النظارة الطبية</h1>
+  <span class="sub">Optical Frame Measurement</span>
+  <label class="header-upload-btn" for="header-fin">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <span>ارفع صورة</span>
+    <input type="file" id="header-fin" accept="image/*" style="display:none">
+  </label>
+</header>
+
+<div class="workspace">
+
+  <!-- ══ CANVAS ══ -->
+  <div class="cw" id="cw">
+    <div class="empty-msg" id="empty">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+        <rect x="6" y="16" width="17" height="20" rx="4" stroke="#475569" stroke-width="1.4" fill="none"/>
+        <rect x="29" y="16" width="17" height="20" rx="4" stroke="#475569" stroke-width="1.4" fill="none"/>
+        <path d="M23 26h6M4 26H1M51 26h-3" stroke="#475569" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <p>ارفع صورة إطار النظارة للبدء<br><span style="font-size:.68rem;color:#94a3b8">PNG · JPG · WEBP</span></p>
+    </div>
+
+    <!-- image canvas -->
+    <canvas id="cv"></canvas>
+    <!-- fixed overlay canvas (guides never rotate) -->
+    <canvas id="ov"></canvas>
+
+    <div class="spill" id="spill"></div>
+    <div class="cpill" id="cpill"></div>
+    <div class="face-badge" id="fbadge">✓ تم التعرف على الوجه</div>
+
+    <!-- rot popup -->
+    <div class="rot-popup" id="rotpop">
+      <label>تدوير الصورة بالدرجات</label>
+      <div class="rot-row">
+        <span style="color:#475569;font-size:.6rem">-180°</span>
+        <input type="range" id="rot-sl" min="-180" max="180" value="0" step="0.5">
+        <span style="color:#475569;font-size:.6rem">180°</span>
+        <input type="number" class="rot-num" id="rot-num" min="-180" max="180" value="0" step="0.5">
+        <span style="color:#475569;font-size:.6rem">°</span>
+      </div>
+      <div class="rot-presets">
+        <button class="rp" data-d="0">0°</button>
+        <button class="rp" data-d="45">45°</button>
+        <button class="rp" data-d="90">90°</button>
+        <button class="rp" data-d="-90">-90°</button>
+        <button class="rp" data-d="180">180°</button>
+      </div>
+    </div>
+
+    <!-- bottom bar -->
+    <div class="cv-bar" id="cvbar">
+      <!-- zoom -->
+      <button class="cb" id="z-out" title="تصغير">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="5.5" cy="5.5" r="4" stroke="currentColor" stroke-width="1.2"/><line x1="3.5" y1="5.5" x2="7.5" y2="5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="9.2" y1="9.2" x2="11" y2="11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </button>
+      <span class="cb-lbl" id="zlbl">100%</span>
+      <button class="cb" id="z-in" title="تكبير">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="5.5" cy="5.5" r="4" stroke="currentColor" stroke-width="1.2"/><line x1="3.5" y1="5.5" x2="7.5" y2="5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="5.5" y1="3.5" x2="5.5" y2="7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="9.2" y1="9.2" x2="11" y2="11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="cb" id="z-fit" title="ملاءمة">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 3.5V1.5A.5.5 0 0 1 1.5 1H3.5M8.5 1H10.5a.5.5 0 0 1 .5.5V3.5M11 8.5V10.5a.5.5 0 0 1-.5.5H8.5M3.5 11H1.5a.5.5 0 0 1-.5-.5V8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="cb-sep"></div>
+      <!-- rotation -->
+      <button class="cb" id="r-ccw">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.8 6A4.2 4.2 0 1 0 6 1.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M1.8 3.2V6H4.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="cb on" id="rot-toggle">
+        <span id="rdlbl" style="font-family:'JetBrains Mono',monospace;font-size:.55rem;font-weight:700">0°</span>
+      </button>
+      <button class="cb" id="r-cw">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10.2 6A4.2 4.2 0 1 1 6 1.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M10.2 3.2V6H7.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="cb-sep"></div>
+      <!-- guides toggle -->
+      <button class="cb on" id="guide-btn" title="خطوط المحاذاة">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <line x1="1" y1="6" x2="11" y2="6" stroke="#34d399" stroke-width="1.3" stroke-dasharray="2 1.5"/>
+          <line x1="6" y1="1" x2="6" y2="11" stroke="#60a5fa" stroke-width="1" stroke-dasharray="1.5 2"/>
+        </svg>
+      </button>
+      <!-- face detect -->
+      <button class="cb" id="face-btn" title="تمييز الوجه ومحاذاة العينين">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <ellipse cx="6.5" cy="5.5" rx="3.8" ry="4.2" stroke="currentColor" stroke-width="1.2" fill="none"/>
+          <circle cx="5" cy="5" r=".9" fill="currentColor"/>
+          <circle cx="8" cy="5" r=".9" fill="currentColor"/>
+          <path d="M5 7.5c.4.5 2.6.5 3 0" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>
+          <path d="M3 9.5c-.8 1 .5 2.5 3.5 2.5s4.3-1.5 3.5-2.5" stroke="currentColor" stroke-width="1" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile FAB -->
+    <button class="mob-fab" id="mob-fab">☰</button>
+
+    <!-- Mobile bottom sheet -->
+    <div class="mob-sheet" id="mob-sheet">
+      <div class="sheet-handle" id="sheet-handle"></div>
+      <div class="sheet-tabs">
+        <button class="stab" data-tab="fin">الصورة</button>
+        <button class="stab active" data-tab="scale">المقياس</button>
+        <button class="stab" data-tab="tools">الأدوات</button>
+        <button class="stab" data-tab="save">الحفظ</button>
+        <button class="stab" data-tab="list">القياسات</button>
+      </div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- ══ SIDEBAR ══ -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-body" id="sb-body">
+
+      <div id="sec-fin">
+        <div class="sec-hd">الصورة</div>
+        <div class="upload-zone" id="upzone">
+          <input type="file" id="fin" accept="image/*">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="2" y="2" width="24" height="24" rx="4" stroke="#2563eb" stroke-width="1.2" fill="#eff6ff"/><path d="M14 8v12M9 13l5-5 5 5" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <p>اسحب صورة النظارة<br>أو <strong>اضغط للاختيار</strong></p>
+        </div>
+        <div class="img-meta" id="imeta"></div>
+      </div>
+
+      <!-- SCALE section -->
+      <div id="sec-scale">
+        <div class="sec-hd">مقياس الرسم</div>
+        <div class="hint hint-blue" style="margin-bottom:7px"><b>١.</b> اختر <b>خط مرجع</b> وارسمه على طول معروف</div>
+        <div class="row" style="margin-bottom:7px">
+          <div class="field" style="flex:1"><label>الطول الحقيقي</label><input type="number" id="refv" placeholder="50" step="any" min="0"></div>
+          <div class="field" style="width:68px"><label>الوحدة</label>
+            <select id="refu"><option value="mm">مم</option><option value="cm">سم</option><option value="m">م</option><option value="in">إنش</option></select>
+          </div>
+        </div>
+        <button class="btn btn-blue" id="btn-scale" disabled style="margin-bottom:7px">تحديد المقياس</button>
+        <div class="scale-badge" id="sbadge"><div class="sv" id="sval">—</div><div class="sl" id="slbl">بكسل / وحدة</div></div>
+      </div>
+
+      <!-- TOOLS section -->
+      <div id="sec-tools">
+        <div class="sec-hd">أدوات القياس</div>
+        <div class="tools-grid">
+          <button class="tool-btn active" data-tool="ref">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><line x1="2" y1="8.5" x2="15" y2="8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="5.5" x2="2" y2="11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="15" y1="5.5" x2="15" y2="11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="6.5" y1="7" x2="6.5" y2="10" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/><line x1="10.5" y1="7" x2="10.5" y2="10" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/></svg>
+            خط مرجع
+          </button>
+          <button class="tool-btn" data-tool="free">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><line x1="3" y1="14" x2="14" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="3" cy="14" r="1.8" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="14" cy="3" r="1.8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+            قياس حر
+          </button>
+          <button class="tool-btn" data-tool="h">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><line x1="2" y1="8.5" x2="15" y2="8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="5.5" x2="2" y2="11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="15" y1="5.5" x2="15" y2="11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            أفقي (A)
+          </button>
+          <button class="tool-btn" data-tool="v">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><line x1="8.5" y1="2" x2="8.5" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="5.5" y1="2" x2="11.5" y2="2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="5.5" y1="15" x2="11.5" y2="15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            رأسي (B)
+          </button>
+          <button class="tool-btn" data-tool="move">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><circle cx="8.5" cy="8.5" r="2.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M8.5 1.5v3M8.5 12.5v3M1.5 8.5h3M12.5 8.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            تحريك
+          </button>
+          <button class="tool-btn" data-tool="del">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M4 4l9 9M13 4l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            حذف
+          </button>
+        </div>
+      </div>
+
+      <!-- SAVE section -->
+      <div id="sec-save">
+        <div class="sec-hd">تسمية وحفظ</div>
+        <select id="lpreset" style="margin-bottom:5px">
+          <option value="">— تسمية سريعة —</option>
+          <optgroup label="أبعاد العدسة">
+            <option>عرض العدسة (A)</option><option>ارتفاع العدسة (B)</option><option>القطر (ED)</option>
+          </optgroup>
+          <optgroup label="أبعاد الإطار">
+            <option>عرض الجسر (DBL)</option><option>PD أيمن</option><option>PD أيسر</option>
+            <option>PD كلي</option><option>ارتفاع المنتصف (MH)</option>
+            <option>طول الذراع</option><option>عرض الإطار الكلي</option>
+          </optgroup>
+        </select>
+        <input type="text" id="lcustom" placeholder="أو اكتب تسمية مخصصة..." style="margin-bottom:6px">
+        <button class="btn btn-green" id="btn-save" disabled>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5l2.5 2.5 5.5-5.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          حفظ القياس
+        </button>
+      </div>
+
+      <!-- LIST section -->
+      <div id="sec-list">
+        <div class="sec-hd" style="display:flex;align-items:center;justify-content:space-between">
+          <span>القياسات</span>
+          <button class="btn btn-ghost" id="btn-clear" style="width:auto;padding:2px 8px;font-size:.6rem">مسح الكل</button>
+        </div>
+        <div class="mlist" id="mlist"><div style="color:var(--muted);font-size:.7rem;text-align:center;padding:7px 0">لا توجد قياسات</div></div>
+        <button class="btn btn-ghost" id="btn-report" style="margin-top:6px">
+          <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="1.5" y=".5" width="8" height="10" rx="1.5" stroke="currentColor" stroke-width="1" fill="none"/><line x1="3" y1="3.5" x2="8" y2="3.5" stroke="currentColor" stroke-width=".9"/><line x1="3" y1="5.5" x2="8" y2="5.5" stroke="currentColor" stroke-width=".9"/><line x1="3" y1="7.5" x2="5.5" y2="7.5" stroke="currentColor" stroke-width=".9"/></svg>
+          تقرير الأبعاد
+        </button>
+        <div class="rbox" id="rbox"><h3>📐 تقرير أبعاد الإطار</h3><div class="rg" id="rgrid"></div></div>
+      </div>
+
+    </div>
+  </div><!-- sidebar -->
+
+</div><!-- workspace -->
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════
+// DEBUG SYSTEM FOR MOBILE
+// ════════════════════════════════════════════════
+
+
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+const S = {
+  img:null, W:0, H:0, zoom:1, rot:0,
+  // canvas position inside .cw
+  cvOffX:0, cvOffY:0,
+  tool:'ref', drawing:false,
+  sx:0,sy:0,ex:0,ey:0,
+  refLine:null, scale:null, unit:'mm',
+  items:[], sel:null, drag:null, colorIdx:0,
+  showGuides:true,
+  // guide positions in SCREEN (overlay) coords — always fixed
+  guideY: 0.5,    // fraction of overlay height
+  guideDrag:false,
+  faceDetected:false,
+  faceEyeY:null,  // screen Y of detected eye line
+  COLORS:['#2563eb','#059669','#d97706','#7c3aed','#dc2626','#0891b2','#db2777','#16a34a','#ea580c'],
+};
+
+// ════════════════════════════════════════════════
+// DOM
+// ════════════════════════════════════════════════
+const cv     = document.getElementById('cv');
+const ov     = document.getElementById('ov');       // overlay — NEVER rotates
+const ctx    = cv.getContext('2d');
+const octx   = ov.getContext('2d');
+const cwEl   = document.getElementById('cw');
+const spill  = document.getElementById('spill');
+const cpill  = document.getElementById('cpill');
+const fbadge = document.getElementById('fbadge');
+const cvbar  = document.getElementById('cvbar');
+const zlbl   = document.getElementById('zlbl');
+const rdlbl  = document.getElementById('rdlbl');
+const rotpop = document.getElementById('rotpop');
+const rotsl  = document.getElementById('rot-sl');
+const rotnum = document.getElementById('rot-num');
+const sbadge = document.getElementById('sbadge');
+const sval   = document.getElementById('sval');
+const slbl   = document.getElementById('slbl');
+const mlist  = document.getElementById('mlist');
+const rbox   = document.getElementById('rbox');
+const rgrid  = document.getElementById('rgrid');
+const btnScale=document.getElementById('btn-scale');
+const btnSave =document.getElementById('btn-save');
+
+// ════════════════════════════════════════════════
+// UPLOAD
+// ════════════════════════════════════════════════
+const fin    = document.getElementById('fin');
+const upzone = document.getElementById('upzone');
+
+fin.addEventListener('change', e => { if(e.target.files[0]) loadImg(e.target.files[0]); });
+const headerFin = document.getElementById('header-fin');
+if (headerFin) {
+  headerFin.addEventListener('change', e => {
+    if (e.target.files[0]) loadImg(e.target.files[0]);
+  });
+}
+const emptyEl = document.getElementById('empty');
+if (emptyEl) {
+  emptyEl.addEventListener('click', () => {
+    if (headerFin) headerFin.click();
+    else if (fin) fin.click();
+  });
+}
+upzone.addEventListener('dragover',  e=>{e.preventDefault();upzone.classList.add('drag');});
+upzone.addEventListener('dragleave', ()=>upzone.classList.remove('drag'));
+upzone.addEventListener('drop', e=>{e.preventDefault();upzone.classList.remove('drag');if(e.dataTransfer.files[0])loadImg(e.dataTransfer.files[0]);});
+
+function loadImg(file){
+  if(file.type && !file.type.startsWith('image/')) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      S.img=img;S.W=img.naturalWidth;S.H=img.naturalHeight;
+      S.refLine=null;S.scale=null;S.items=[];S.colorIdx=0;S.sel=null;S.rot=0;
+      S.faceDetected=false;S.faceEyeY=null;
+      setRot(0);
+      document.getElementById('empty').style.display='none';
+      cv.style.display='block';ov.style.display='block';cvbar.style.display='flex';
+      spill.style.display='';cpill.style.display='';
+      sbadge.style.display='none';btnScale.disabled=true;btnSave.disabled=true;
+      fbadge.style.display='none';
+      document.getElementById('imeta').textContent=file.name+' — '+S.W+'×'+S.H+' px';
+      document.getElementById('imeta').style.display='block';
+      setTimeout(()=>{
+        fitScreen();
+        renderList();
+        updateStatus();
+        if(typeof sheetOpen !== 'undefined' && sheetOpen && typeof closeMobileSheet === 'function'){
+          closeMobileSheet();
+        }
+      },30);
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ════════════════════════════════════════════════
+// GEOMETRY
+// ════════════════════════════════════════════════
+const DEG=d=>d*Math.PI/180;
+
+function cvDims(){
+  const r=DEG(S.rot),ca=Math.abs(Math.cos(r)),sa=Math.abs(Math.sin(r));
+  return{w:S.W*S.zoom*ca+S.H*S.zoom*sa, h:S.W*S.zoom*sa+S.H*S.zoom*ca};
+}
+function resizeCv(){
+  const d=cvDims();
+  cv.width=Math.round(d.w); cv.height=Math.round(d.h);
+  ov.width=cwEl.clientWidth; ov.height=cwEl.clientHeight;
+  S.cvOffX=(cwEl.clientWidth -cv.width )/2;
+  S.cvOffY=(cwEl.clientHeight-cv.height)/2;
+  cv.style.position='absolute';
+  cv.style.left=S.cvOffX+'px';
+  cv.style.top =S.cvOffY+'px';
+}
+
+// Image coords → canvas local coords
+function i2c(x,y){
+  const ix=(x-S.W/2)*S.zoom, iy=(y-S.H/2)*S.zoom;
+  const r=DEG(S.rot);
+  return{x:ix*Math.cos(r)-iy*Math.sin(r)+cv.width/2, y:ix*Math.sin(r)+iy*Math.cos(r)+cv.height/2};
+}
+// Canvas local → image coords
+function c2i(cx,cy){
+  const dx=cx-cv.width/2, dy=cy-cv.height/2;
+  const r=DEG(-S.rot);
+  return{x:(dx*Math.cos(r)-dy*Math.sin(r))/S.zoom+S.W/2, y:(dx*Math.sin(r)+dy*Math.cos(r))/S.zoom+S.H/2};
+}
+// Screen (overlay) coords → image coords
+function s2i(sx,sy){
+  return c2i(sx-S.cvOffX, sy-S.cvOffY);
+}
+// Image coords → screen (overlay) coords
+function i2s(x,y){
+  const c=i2c(x,y);
+  return{x:c.x+S.cvOffX, y:c.y+S.cvOffY};
+}
+
+function getPos(e){
+  const rect=cv.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  return c2i(t.clientX-rect.left, t.clientY-rect.top);
+}
+function getScreenPos(e){
+  const rect=cwEl.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  return{x:t.clientX-rect.left, y:t.clientY-rect.top};
+}
+
+function pxLen(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1);}
+function constrain(sx,sy,ex,ey){
+  if(S.tool==='h') return{ex,ey:sy};
+  if(S.tool==='v') return{ex:sx,ey};
+  return{ex,ey};
+}
+
+// ════════════════════════════════════════════════
+// FIT / ZOOM
+// ════════════════════════════════════════════════
+function fitScreen(){
+  const r=DEG(S.rot),ca=Math.abs(Math.cos(r)),sa=Math.abs(Math.sin(r));
+  const aw=cwEl.clientWidth-40, ah=cwEl.clientHeight-40;
+  S.zoom=Math.min(aw/(S.W*ca+S.H*sa), ah/(S.W*sa+S.H*ca));
+  if(S.zoom<=0 || isNaN(S.zoom)) S.zoom=1;
+  resizeCv(); draw(); drawOverlay();
+  zlbl.textContent=Math.round(S.zoom*100)+'%';
+}
+function setZoom(z){
+  S.zoom=Math.max(0.04,Math.min(z,30));
+  resizeCv(); draw(); drawOverlay();
+  zlbl.textContent=Math.round(S.zoom*100)+'%';
+}
+document.getElementById('z-in') .addEventListener('click',()=>setZoom(S.zoom*1.2));
+document.getElementById('z-out').addEventListener('click',()=>setZoom(S.zoom/1.2));
+document.getElementById('z-fit').addEventListener('click',fitScreen);
+cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(S.zoom*(e.deltaY<0?1.1:0.9));},{passive:false});
+
+// ════════════════════════════════════════════════
+// ROTATION
+// ════════════════════════════════════════════════
+function setRot(d){
+  S.rot=((+d%360)+360)%360; if(S.rot>180)S.rot-=360;
+  rotsl.value=S.rot; rotnum.value=S.rot;
+  document.getElementById('rot-val') && (document.getElementById('rot-val').textContent=S.rot+'°');
+  rdlbl.textContent=S.rot+'°';
+}
+function applyRot(d){setRot(d);if(S.img){resizeCv();fitScreen();}}
+
+rotsl.addEventListener('input',()=>applyRot(+rotsl.value));
+rotnum.addEventListener('change',()=>applyRot(+rotnum.value));
+document.querySelectorAll('.rp').forEach(b=>b.addEventListener('click',()=>applyRot(+b.dataset.d)));
+
+document.getElementById('rot-toggle').addEventListener('click',e=>{rotpop.classList.toggle('open');e.stopPropagation();});
+document.addEventListener('click',e=>{if(!rotpop.contains(e.target)&&e.target.id!=='rot-toggle')rotpop.classList.remove('open');});
+
+let rotTmr=null;
+function startRot(d){applyRot(S.rot+d);rotTmr=setInterval(()=>applyRot(S.rot+d),80);}
+function stopRot(){clearInterval(rotTmr);}
+['mousedown','touchstart'].forEach(ev=>{
+  document.getElementById('r-cw') .addEventListener(ev,e=>{e.preventDefault();startRot(1); });
+  document.getElementById('r-ccw').addEventListener(ev,e=>{e.preventDefault();startRot(-1);});
+});
+['mouseup','touchend','mouseleave'].forEach(ev=>{
+  document.getElementById('r-cw') .addEventListener(ev,stopRot);
+  document.getElementById('r-ccw').addEventListener(ev,stopRot);
+});
+
+// ════════════════════════════════════════════════
+// GUIDES — drawn on OVERLAY (screen-fixed, never rotate)
+// ════════════════════════════════════════════════
+document.getElementById('guide-btn').addEventListener('click',()=>{
+  S.showGuides=!S.showGuides;
+  document.getElementById('guide-btn').classList.toggle('on',S.showGuides);
+  drawOverlay();
+});
+
+function drawOverlay(){
+  octx.clearRect(0,0,ov.width,ov.height);
+  if(!S.img||!S.showGuides) return;
+
+  const W=ov.width, H=ov.height;
+  // guide Y in screen coords
+  const gy = S.faceEyeY !== null ? S.faceEyeY : S.guideY * H;
+  const gx = W/2; // center vertical
+
+  octx.save();
+  octx.setLineDash([7,5]);
+
+  // HORIZONTAL — eye-level — green
+  octx.strokeStyle='rgba(52,211,153,.9)';
+  octx.lineWidth=1.5;
+  octx.shadowColor='rgba(52,211,153,.35)'; octx.shadowBlur=5;
+  octx.beginPath(); octx.moveTo(0,gy); octx.lineTo(W,gy); octx.stroke();
+
+  // label left
+  octx.shadowBlur=0; octx.setLineDash([]);
+  octx.font='600 10px "IBM Plex Sans Arabic",sans-serif';
+  octx.fillStyle='rgba(52,211,153,.95)';
+  octx.textAlign='left'; octx.textBaseline='bottom';
+  octx.fillText('مستوى العين', 8, gy-4);
+
+  // VERTICAL — center — blue (dimmer)
+  octx.setLineDash([5,5]);
+  octx.strokeStyle='rgba(96,165,250,.4)';
+  octx.lineWidth=1;
+  octx.shadowBlur=0;
+  octx.beginPath(); octx.moveTo(gx,0); octx.lineTo(gx,H); octx.stroke();
+
+  // drag handle (circle on right edge)
+  octx.setLineDash([]);
+  octx.fillStyle='rgba(52,211,153,.9)';
+  octx.beginPath(); octx.arc(W-8, gy, 6, 0, Math.PI*2); octx.fill();
+  octx.strokeStyle='#fff'; octx.lineWidth=1; octx.stroke();
+
+  octx.restore();
+}
+
+// Guide drag (on overlay)
+function hitGuideHandle(sx,sy){
+  const gy=S.faceEyeY!==null?S.faceEyeY:S.guideY*ov.height;
+  const hx=ov.width-8;
+  return Math.hypot(sx-hx,sy-gy)<14;
+}
+function hitGuideLine(sx,sy){
+  const gy=S.faceEyeY!==null?S.faceEyeY:S.guideY*ov.height;
+  return Math.abs(sy-gy)<10;
+}
+
+// ════════════════════════════════════════════════
+// FACE DETECTION (browser API)
+// ════════════════════════════════════════════════
+document.getElementById('face-btn').addEventListener('click', detectFace);
+
+async function detectFace(){
+  if(!S.img){alert('ارفع صورة أولاً');return;}
+  // Use FaceDetector if available (Chrome/Edge), fallback to hint
+  if(!('FaceDetector' in window)){
+    fallbackFaceHint(); return;
+  }
+  try{
+    const fd=new FaceDetector({fastMode:false,maxDetectedFaces:3});
+    // draw image to temp canvas to pass as ImageBitmap
+    const tmp=document.createElement('canvas');
+    tmp.width=S.W; tmp.height=S.H;
+    tmp.getContext('2d').drawImage(S.img,0,0);
+    const faces=await fd.detect(tmp);
+    if(!faces.length){fallbackFaceHint();return;}
+    // Use first face
+    const f=faces[0].boundingBox;
+    const eyeYImg=f.top+f.height*0.38; // approximate eye level in image
+    // convert to screen coords
+    const sc=i2s(S.W/2, eyeYImg);
+    S.faceEyeY=sc.y;
+    S.faceDetected=true;
+    fbadge.style.display='';
+    drawOverlay();
+    setStatus('✓ تم تحديد مستوى العين تلقائياً');
+  }catch(err){fallbackFaceHint();}
+}
+
+function fallbackFaceHint(){
+  // Position guide at ~38% height (typical eye position in portrait)
+  S.guideY=0.38;
+  S.faceEyeY=null;
+  fbadge.style.display='';
+  fbadge.textContent='تقدير مستوى العين (يدوي)';
+  drawOverlay();
+  setStatus('اسحب خط مستوى العين لمحاذاة العينين');
+}
+
+// ════════════════════════════════════════════════
+// TOOLS
+// ════════════════════════════════════════════════
+document.querySelectorAll('.tool-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    S.tool=btn.dataset.tool; S.drawing=false; S.drag=null;
+    document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    cv.style.cursor=S.tool==='move'?'grab':S.tool==='del'?'not-allowed':'crosshair';
+    document.getElementById('mhint') && (document.getElementById('mhint').style.display=S.tool==='move'?'':'none');
+    updateStatus();
+  });
+});
+
+// ════════════════════════════════════════════════
+// HIT TEST
+// ════════════════════════════════════════════════
+const HIT=13;
+function hitEndpoint(ix,iy){
+  for(const m of[...S.items].reverse()){
+    if(!m.visible) continue;
+    if(pxLen(...Object.values(i2c(m.x1,m.y1)),...Object.values(i2c(ix,iy)))<HIT) return{item:m,ep:'s',// check start
+      ...(pxLen(...Object.values(i2c(m.x1,m.y1)),...Object.values(i2c(ix,iy)))<HIT?{ep:'s'}:{})};
+  }
+  return null;
+}
+// cleaner hit test
+function hitPt(ix,iy){
+  const sc=i2c(ix,iy);
+  function near(ax,ay){const p=i2c(ax,ay);return Math.hypot(sc.x-p.x,sc.y-p.y)<HIT;}
+  for(const m of[...S.items].reverse()){
+    if(!m.visible) continue;
+    if(near(m.x1,m.y1)) return{item:m,ep:'s'};
+    if(near(m.x2,m.y2)) return{item:m,ep:'e'};
+  }
+  if(S.refLine){
+    if(near(S.refLine.x1,S.refLine.y1)) return{item:'ref',ep:'s'};
+    if(near(S.refLine.x2,S.refLine.y2)) return{item:'ref',ep:'e'};
+  }
+  return null;
+}
+function hitSeg(ix,iy){
+  function dSeg(px,py,ax,ay,bx,by){
+    const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+    if(!l2)return Math.hypot(px-ax,py-ay);
+    const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l2));
+    return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+  }
+  for(const m of[...S.items].reverse()){
+    if(!m.visible) continue;
+    if(dSeg(ix,iy,m.x1,m.y1,m.x2,m.y2)*S.zoom<8) return m;
+  }
+  return null;
+}
+
+// ════════════════════════════════════════════════
+// CANVAS EVENTS (on cv)
+// ════════════════════════════════════════════════
+cv.addEventListener('mousedown', onDown);
+cv.addEventListener('mousemove', onMove);
+cv.addEventListener('mouseup',   onUp);
+cv.addEventListener('touchstart',e=>{e.preventDefault();onDown(e);},{passive:false});
+cv.addEventListener('touchmove', e=>{e.preventDefault();onMove(e);},{passive:false});
+cv.addEventListener('touchend',  e=>{e.preventDefault();onUp(e);  },{passive:false});
+
+// Guide drag on OVERLAY (separate element)
+ov.addEventListener('mousedown', onOvDown);
+ov.addEventListener('mousemove', onOvMove);
+ov.addEventListener('mouseup',   onOvUp);
+ov.addEventListener('touchstart',e=>{e.preventDefault();onOvDown(e);},{passive:false});
+ov.addEventListener('touchmove', e=>{e.preventDefault();onOvMove(e);},{passive:false});
+ov.addEventListener('touchend',  e=>{e.preventDefault();onOvUp(e);  },{passive:false});
+
+function getOvPos(e){
+  const r=ov.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  return{x:t.clientX-r.left, y:t.clientY-r.top};
+}
+
+function onOvDown(e){
+  if(!S.img||!S.showGuides) return;
+  const p=getOvPos(e);
+  if(hitGuideHandle(p.x,p.y)||hitGuideLine(p.x,p.y)){
+    S.guideDrag=true; S.faceEyeY=null; // reset face lock when user drags
+    ov.style.cursor='ns-resize';
+    e.stopPropagation();
+  }
+}
+function onOvMove(e){
+  if(!S.img) return;
+  const p=getOvPos(e);
+  if(S.guideDrag){
+    S.guideY=Math.max(0.05,Math.min(0.95,p.y/ov.height));
+    drawOverlay(); e.stopPropagation(); return;
+  }
+  if(S.showGuides&&(hitGuideHandle(p.x,p.y)||hitGuideLine(p.x,p.y)))
+    ov.style.cursor='ns-resize';
+  else
+    ov.style.cursor='';
+}
+function onOvUp(){S.guideDrag=false;ov.style.cursor='';}
+
+function onDown(e){
+  if(!S.img) return;
+  const p=getPos(e);
+  if(S.tool==='move'){
+    S.drag=hitPt(p.x,p.y);
+    if(S.drag)cv.style.cursor='grabbing';
+    return;
+  }
+  if(S.tool==='del'){
+    const hit=hitSeg(p.x,p.y);
+    if(hit){S.items=S.items.filter(m=>m.id!==hit.id);if(S.sel===hit.id)S.sel=null;renderList();draw();}
+    return;
+  }
+  S.drawing=true;S.sx=S.ex=p.x;S.sy=S.ey=p.y;
+}
+function onMove(e){
+  if(!S.img) return;
+  const p=getPos(e);
+  cpill.textContent=`x:${Math.round(p.x)} y:${Math.round(p.y)}`;
+  if(S.tool==='move'&&S.drag){
+    const tgt=S.drag;
+    if(tgt.item==='ref'){
+      if(tgt.ep==='s'){S.refLine.x1=p.x;S.refLine.y1=p.y;}
+      else{S.refLine.x2=p.x;S.refLine.y2=p.y;}
+      if(S.scale!==null)recalcScale();
+    }else{
+      if(tgt.ep==='s'){tgt.item.x1=p.x;tgt.item.y1=p.y;}
+      else{tgt.item.x2=p.x;tgt.item.y2=p.y;}
+      recalcItem(tgt.item);
+    }
+    renderList();draw();return;
+  }
+  if(S.tool==='move')cv.style.cursor=hitPt(p.x,p.y)?'grab':'default';
+  if(S.drawing){const c=constrain(S.sx,S.sy,p.x,p.y);S.ex=c.ex;S.ey=c.ey;draw();showLive();}
+}
+function onUp(){
+  if(S.tool==='move'){S.drag=null;cv.style.cursor='grab';return;}
+  if(!S.drawing)return;
+  S.drawing=false;
+  const len=pxLen(S.sx,S.sy,S.ex,S.ey);
+  if(len<4){draw();return;}
+  if(S.tool==='ref'){
+    S.refLine={x1:S.sx,y1:S.sy,x2:S.ex,y2:S.ey};
+    btnScale.disabled=false;
+    setStatus('✓ خط المرجع جاهز — أدخل الطول الحقيقي وانقر "تحديد المقياس"');
+  }else{
+    btnSave.disabled=S.scale===null;showLive();
+  }
+  draw();
+}
+
+// ════════════════════════════════════════════════
+// SCALE
+// ════════════════════════════════════════════════
+btnScale.addEventListener('click',()=>{
+  if(!S.refLine)return;
+  const rv=parseFloat(document.getElementById('refv').value);
+  if(!rv||rv<=0){alert('أدخل طولاً حقيقياً صحيحاً');return;}
+  S.unit=document.getElementById('refu').value;
+  const px=pxLen(S.refLine.x1,S.refLine.y1,S.refLine.x2,S.refLine.y2);
+  S.scale=px/rv;
+  sbadge.style.display='block';sval.textContent=S.scale.toFixed(3);slbl.textContent='بكسل / '+S.unit;
+  setStatus('✓ المقياس محدد — اختر أداة قياس وارسم');
+  setTool('free');
+});
+function recalcScale(){
+  const rv=parseFloat(document.getElementById('refv').value);
+  if(!rv||!S.refLine)return;
+  S.scale=pxLen(S.refLine.x1,S.refLine.y1,S.refLine.x2,S.refLine.y2)/rv;
+  sval.textContent=S.scale.toFixed(3);S.items.forEach(recalcItem);
+}
+function recalcItem(m){m.px=pxLen(m.x1,m.y1,m.x2,m.y2);m.real=S.scale?m.px/S.scale:null;}
+function setTool(t){S.tool=t;document.querySelectorAll('.tool-btn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));cv.style.cursor='crosshair';}
+
+// ════════════════════════════════════════════════
+// LIVE
+// ════════════════════════════════════════════════
+function showLive(){
+  if(!S.scale)return;
+  const px=pxLen(S.sx,S.sy,S.ex,S.ey);
+  setStatus(fmt(px/S.scale)+' '+S.unit+'  ('+Math.round(px)+' px)');
+  btnSave.disabled=false;
+}
+
+// ════════════════════════════════════════════════
+// SAVE / CLEAR / REPORT
+// ════════════════════════════════════════════════
+btnSave.addEventListener('click',()=>{
+  const px=pxLen(S.sx,S.sy,S.ex,S.ey);
+  if(px<4||!S.scale)return;
+  const preset=document.getElementById('lpreset').value;
+  const custom=document.getElementById('lcustom').value.trim();
+  const name=custom||preset||('قياس '+(S.items.length+1));
+  const color=S.COLORS[S.colorIdx%S.COLORS.length];S.colorIdx++;
+  S.items.push({id:Date.now(),name,x1:S.sx,y1:S.sy,x2:S.ex,y2:S.ey,px,real:px/S.scale,unit:S.unit,color,visible:true});
+  document.getElementById('lcustom').value='';document.getElementById('lpreset').value='';
+  renderList();draw();setStatus('✓ تم حفظ "'+name+'"');
+});
+document.getElementById('btn-clear').addEventListener('click',()=>{S.items=[];S.sel=null;S.colorIdx=0;renderList();draw();rbox.style.display='none';});
+document.getElementById('btn-report').addEventListener('click',()=>{
+  if(!S.items.length){alert('لا توجد قياسات');return;}
+  rbox.style.display='block';
+  rgrid.innerHTML=S.items.filter(m=>m.real!=null).map(m=>`<div class="ri"><div class="rl">${m.name}</div><div class="rv">${fmt(m.real)} ${m.unit}</div></div>`).join('');
+});
+
+// ════════════════════════════════════════════════
+// RENDER LIST
+// ════════════════════════════════════════════════
+function renderList(){
+  if(!S.items.length){mlist.innerHTML='<div style="color:var(--muted);font-size:.7rem;text-align:center;padding:7px 0">لا توجد قياسات</div>';return;}
+  mlist.innerHTML='';
+  S.items.forEach(m=>{
+    const row=document.createElement('div');
+    row.className='m-row'+(S.sel===m.id?' sel':'');
+    row.innerHTML=`<span class="m-dot" style="background:${m.color}"></span><span class="m-nm" title="${m.name}">${m.name}</span><span class="m-vl">${m.real!=null?fmt(m.real)+' '+m.unit:'—'}</span><button class="m-act" data-a="vis">${m.visible?'👁':'🚫'}</button><button class="m-act" data-a="del">✕</button>`;
+    row.addEventListener('click',e=>{
+      const a=e.target.dataset.a;
+      if(a==='del'){S.items=S.items.filter(x=>x.id!==m.id);if(S.sel===m.id)S.sel=null;renderList();draw();return;}
+      if(a==='vis'){m.visible=!m.visible;renderList();draw();return;}
+      S.sel=S.sel===m.id?null:m.id;renderList();draw();
+    });
+    mlist.appendChild(row);
+  });
+}
+
+// ════════════════════════════════════════════════
+// DRAW (image canvas)
+// ════════════════════════════════════════════════
+function draw(){
+  if(!S.img)return;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.save();
+  ctx.translate(cv.width/2,cv.height/2);
+  ctx.rotate(DEG(S.rot));
+  ctx.drawImage(S.img,-S.W*S.zoom/2,-S.H*S.zoom/2,S.W*S.zoom,S.H*S.zoom);
+  ctx.restore();
+  if(S.refLine) drawSeg(i2c(S.refLine.x1,S.refLine.y1),i2c(S.refLine.x2,S.refLine.y2),'#f59e0b',true,'مرجع',false);
+  S.items.forEach(m=>{if(!m.visible)return;drawSeg(i2c(m.x1,m.y1),i2c(m.x2,m.y2),m.color,false,m.name+(m.real!=null?'  '+fmt(m.real)+' '+m.unit:''),S.sel===m.id);});
+  if(S.drawing){
+    const a=i2c(S.sx,S.sy),b=i2c(S.ex,S.ey),c=S.tool==='ref'?'#f59e0b':'#2563eb';
+    drawSeg(a,b,c,true,null,false);
+    if(S.scale){const r=pxLen(S.sx,S.sy,S.ex,S.ey)/S.scale;drawLbl((a.x+b.x)/2,(a.y+b.y)/2-24,fmt(r)+' '+S.unit,c);}
+  }
+}
+
+function drawSeg(a,b,color,dashed,label,sel){
+  const lw=Math.max(1.5,1.8*Math.min(S.zoom,1.5));
+  ctx.save();
+  ctx.strokeStyle=sel?'rgba(255,255,255,.9)':color;
+  ctx.lineWidth=sel?lw+1.2:lw;
+  ctx.setLineDash(dashed?[7,4]:[]);
+  ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=5;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  ctx.shadowBlur=0;ctx.setLineDash([]);
+  if(sel){ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  // tick marks
+  const ang=Math.atan2(b.y-a.y,b.x-a.x),perp=ang+Math.PI/2;
+  const tl=Math.max(5,6.5*Math.min(S.zoom,1.4));
+  ctx.strokeStyle=sel?'rgba(255,255,255,.85)':color;
+  ctx.lineWidth=Math.max(1.2,1.5*Math.min(S.zoom,1.4));
+  [a,b].forEach(pt=>{ctx.beginPath();ctx.moveTo(pt.x+Math.cos(perp)*tl,pt.y+Math.sin(perp)*tl);ctx.lineTo(pt.x-Math.cos(perp)*tl,pt.y-Math.sin(perp)*tl);ctx.stroke();});
+  // circles
+  const R=Math.max(4,5.5*Math.min(S.zoom,1.4));
+  [a,b].forEach(pt=>{
+    ctx.beginPath();ctx.arc(pt.x,pt.y,R+1.5,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.88)';ctx.fill();
+    ctx.beginPath();ctx.arc(pt.x,pt.y,R,0,Math.PI*2);ctx.fillStyle=sel?'#fff':color;ctx.fill();
+    ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.stroke();
+    ctx.beginPath();ctx.arc(pt.x,pt.y,R*0.3,0,Math.PI*2);ctx.fillStyle=sel?color:'rgba(255,255,255,.9)';ctx.fill();
+  });
+  if(label)drawLbl((a.x+b.x)/2,Math.min(a.y,b.y)-13,label,color);
+  ctx.restore();
+}
+
+function drawLbl(x,y,text,color){
+  const fs=Math.max(9,10.5*Math.min(S.zoom,1.3));
+  ctx.save();
+  ctx.font=`600 ${fs}px "JetBrains Mono",monospace`;
+  ctx.textAlign='center';ctx.textBaseline='bottom';
+  const tw=ctx.measureText(text).width+10,th=fs+7;
+  ctx.fillStyle='rgba(2,10,26,.84)';
+  ctx.beginPath();ctx.roundRect(x-tw/2,y-th,tw,th,4);ctx.fill();
+  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-tw/2,y-th,3,th,[4,0,0,4]);ctx.fill();
+  ctx.fillStyle='#f1f5f9';ctx.fillText(text,x+1,y-3);
+  ctx.restore();
+}
+
+// ════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════
+function fmt(v){if(v==null)return'—';if(v>=1000)return(v/1000).toFixed(2)+'k';return v<0.1?v.toFixed(3):v<10?v.toFixed(2):v.toFixed(1);}
+function setStatus(msg){spill.textContent=msg;spill.style.display='';}
+function updateStatus(){
+  if(!S.img)return;
+  const tips={ref:'ارسم خطاً على طول معروف لتحديد المقياس',free:'ارسم خطاً بين أي نقطتين',h:'قياس أفقي — عرض العدسة (A)',v:'قياس رأسي — ارتفاع العدسة (B)',move:'اسحب أي نقطة لتعديلها · أو اسحب خط العين',del:'انقر على خط لحذفه'};
+  setStatus(tips[S.tool]||'');
+}
+document.getElementById('lpreset').addEventListener('change',()=>{if(document.getElementById('lpreset').value)document.getElementById('lcustom').value='';});
+document.getElementById('lcustom').addEventListener('input', ()=>{if(document.getElementById('lcustom').value) document.getElementById('lpreset').value='';});
+
+// ════════════════════════════════════════════════
+// MOBILE SHEET
+// ════════════════════════════════════════════════
+const mobFab  = document.getElementById('mob-fab');
+const mobSheet= document.getElementById('mob-sheet');
+const sheetBody=document.getElementById('sheet-body');
+const TABS={
+  fin:   ()=>document.getElementById('fin').innerHTML,
+  scale: ()=>document.getElementById('sec-scale').innerHTML,
+  tools: ()=>document.getElementById('sec-tools').innerHTML,
+  save:  ()=>document.getElementById('sec-save').innerHTML,
+  list:  ()=>document.getElementById('sec-list').innerHTML,
+};
+let sheetOpen=false;
+let activeTab='scale';
+
+mobFab.addEventListener('click',()=>{
+  sheetOpen=!sheetOpen;
+  mobSheet.classList.toggle('open',sheetOpen);
+  mobFab.textContent=sheetOpen?'✕':'☰';
+  mobFab.classList.toggle('close-btn',sheetOpen);
+  if(sheetOpen) renderTab(activeTab);
+});
+
+// close on swipe down or tap backdrop
+function closeMobileSheet(){
+  sheetOpen=false;
+  mobSheet.classList.remove('open');
+  mobFab.textContent='☰';
+  mobFab.classList.remove('close-btn');
+}
+document.getElementById('sheet-handle').addEventListener('click', closeMobileSheet);
+
+document.querySelectorAll('.stab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    activeTab=tab.dataset.tab;
+    renderTab(activeTab);
+  });
+});
+
+function renderTab(tab){
+  const src=document.getElementById('sec-'+tab);
+  if(!src){sheetBody.innerHTML='';return;}
+  sheetBody.innerHTML=src.innerHTML;
+  // rewire buttons inside sheet
+  const mBtnScale=sheetBody.querySelector('#btn-scale');
+  const mBtnSave =sheetBody.querySelector('#btn-save');
+  const mBtnClear=sheetBody.querySelector('#btn-clear');
+  const mBtnRep  =sheetBody.querySelector('#btn-report');
+  if(mBtnScale){mBtnScale.disabled=btnScale.disabled;mBtnScale.addEventListener('click',()=>btnScale.click());}
+  if(mBtnSave) {mBtnSave.disabled=btnSave.disabled;  mBtnSave .addEventListener('click',()=>btnSave.click());}
+  if(mBtnClear)mBtnClear.addEventListener('click',()=>document.getElementById('btn-clear').click());
+  if(mBtnRep)  mBtnRep  .addEventListener('click',()=>document.getElementById('btn-report').click());
+  // sync inputs
+  sheetBody.querySelectorAll('[id]').forEach(el=>{
+    const orig=document.getElementById(el.id);
+    if(orig&&el!==orig){
+      if(el.type==='file'){
+        el.addEventListener('change',e=>{
+          if(e.target.files[0])loadImg(e.target.files[0]);
+        });
+      }else{
+        if(el.tagName==='INPUT'||el.tagName==='SELECT') el.value=orig.value;
+        el.addEventListener('change',()=>{if(orig)orig.value=el.value;orig&&orig.dispatchEvent(new Event('change'));});
+        el.addEventListener('input', ()=>{if(orig)orig.value=el.value;orig&&orig.dispatchEvent(new Event('input'));});
+      }
+    }
+  });
+  // tool buttons
+  sheetBody.querySelectorAll('.tool-btn').forEach(btn=>{
+    btn.classList.toggle('active',btn.dataset.tool===S.tool);
+    btn.addEventListener('click',()=>{
+      const orig=document.querySelector(`.tool-btn[data-tool="${btn.dataset.tool}"]`);
+      if(orig)orig.click();
+      sheetBody.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+
+// window resize → re-fit
+window.addEventListener('resize',()=>{if(S.img)setTimeout(()=>{resizeCv();fitScreen();drawOverlay();},100);});
+</script>
+</body>
+</html>
